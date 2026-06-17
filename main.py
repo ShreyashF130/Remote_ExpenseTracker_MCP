@@ -1,5 +1,5 @@
 from fastmcp import FastMCP
-import aiosqlite3  # sqlite3 -> aiosqlite3 for parallel user entry/using  i.e. for async work
+import aiosqlite  # sqlite3 -> aiosqlite3 for parallel user entry/using  i.e. for async work
 import os
 
 DB_PATH = os.path.join(os.path.dirname(__file__),"expenses.db")
@@ -7,7 +7,7 @@ DB_PATH = os.path.join(os.path.dirname(__file__),"expenses.db")
 mcp = FastMCP("Remote_ExpenseTracker")
 
 async def init_db():
-    with aiosqlite3.connect(DB_PATH) as c:
+    with aiosqlite.connect(DB_PATH) as c:
         c.execute("""
        CREATE TABLE IF NOT EXISTS expenses(
                   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -25,7 +25,7 @@ init_db()
 @mcp.tool()
 async def add_expenses(date,amount,category,subcategory = "",note=""):
     '''Add expenses to database'''
-    with aiosqlite3.connect(DB_PATH) as c:
+    with aiosqlite.connect(DB_PATH) as c:
         curr = c.execute(
             "INSERT INTO expenses(date,amount,category,subcategory,note) VALUES (?,?,?,?,?)",
             (date,amount,category,subcategory,note)
@@ -35,7 +35,7 @@ async def add_expenses(date,amount,category,subcategory = "",note=""):
 @mcp.tool()
 async def list_expenses(start_date,end_date):
     '''List all the expenses from database'''
-    with aiosqlite3.connect(DB_PATH) as c:
+    with aiosqlite.connect(DB_PATH) as c:
         cur = c.execute("SELECT id,date,amount,category,subcategory,note FROM expenses WHERE date BETWEEN ? AND ? ORDER BY id ASC",(start_date,end_date))
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols,r)) for r in cur.fetchall()]
@@ -43,7 +43,7 @@ async def list_expenses(start_date,end_date):
 @mcp.tool()
 async def summarize(start_date,end_date,category = None):
     # category = optional
-    with aiosqlite3.connetc(DB_PATH) as c:
+    with aiosqlite.connetc(DB_PATH) as c:
         query = (
             '''
        SELECT category,SUM(amount) AS total_amount
