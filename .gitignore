@@ -10,3 +10,7 @@ wheels/
 .venv
 .env
 expenses.db
+.python-version
+
+uv.lock
+pyproject.toml
