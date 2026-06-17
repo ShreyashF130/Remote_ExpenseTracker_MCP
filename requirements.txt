@@ -1,2 +1,2 @@
 fastmcp
-aiosqlite3
+aiosqlite
