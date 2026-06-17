@@ -1,13 +1,13 @@
 from fastmcp import FastMCP
-import sqlite3
+import aiosqlite3  # sqlite3 -> aiosqlite3 for parallel user entry/using  i.e. for async work
 import os
 
 DB_PATH = os.path.join(os.path.dirname(__file__),"expenses.db")
 
 mcp = FastMCP("Remote_ExpenseTracker")
 
-def init_db():
-    with sqlite3.connect(DB_PATH) as c:
+async def init_db():
+    with aiosqlite3.connect(DB_PATH) as c:
         c.execute("""
        CREATE TABLE IF NOT EXISTS expenses(
                   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,9 +23,9 @@ init_db()
 
 
 @mcp.tool()
-def add_expenses(date,amount,category,subcategory = "",note=""):
+async def add_expenses(date,amount,category,subcategory = "",note=""):
     '''Add expenses to database'''
-    with sqlite3.connect(DB_PATH) as c:
+    with aiosqlite3.connect(DB_PATH) as c:
         curr = c.execute(
             "INSERT INTO expenses(date,amount,category,subcategory,note) VALUES (?,?,?,?,?)",
             (date,amount,category,subcategory,note)
@@ -33,17 +33,17 @@ def add_expenses(date,amount,category,subcategory = "",note=""):
         return {"status":"ok","id":curr.lastrowid}
     
 @mcp.tool()
-def list_expenses(start_date,end_date):
+async def list_expenses(start_date,end_date):
     '''List all the expenses from database'''
-    with sqlite3.connect(DB_PATH) as c:
+    with aiosqlite3.connect(DB_PATH) as c:
         cur = c.execute("SELECT id,date,amount,category,subcategory,note FROM expenses WHERE date BETWEEN ? AND ? ORDER BY id ASC",(start_date,end_date))
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols,r)) for r in cur.fetchall()]
 
 @mcp.tool()
-def summarize(start_date,end_date,category = None):
+async def summarize(start_date,end_date,category = None):
     # category = optional
-    with sqlite3.connetc(DB_PATH) as c:
+    with aiosqlite3.connetc(DB_PATH) as c:
         query = (
             '''
        SELECT category,SUM(amount) AS total_amount
@@ -66,7 +66,7 @@ def summarize(start_date,end_date,category = None):
 # Now we want that claude will assign the categories and sub-categories according to our json file only:
 CATEGORIES_PATH = os.path.join(os.path.dirname(__file__), "categories.json")
 @mcp.resource("expense://categories", mime_type="application/json")
-def categories():
+async def categories():
     # Read fresh each time so you can edit the file without restarting
     with open(CATEGORIES_PATH, "r", encoding="utf-8") as f:
         return f.read()
